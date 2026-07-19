@@ -1,7 +1,6 @@
 package com.herb.memorygame.controller;
 
 import com.herb.memorygame.input.InputHandler;
-import com.herb.memorygame.model.Card;
 import com.herb.memorygame.model.GameModel;
 import com.herb.memorygame.view.GameView;
 import javafx.animation.AnimationTimer;
@@ -45,6 +44,10 @@ public class GameController {
     }
 
     private void update(double deltaTime) {
+        model.updateTimer(deltaTime);
+
+        model.updateFlipDelay(deltaTime);
+
         if (input.isMouseClicked() && input.getClickedButton() == MouseButton.PRIMARY && !processingClick) {
             processingClick = true;
             double mouseX = input.getLastMouseX();
@@ -58,13 +61,20 @@ public class GameController {
             int row = (int) ((mouseY - offsetY) / cellSize);
 
             if (row >= 0 && row < model.getRows() && col >= 0 && col < model.getCols()) {
-                Card card = model.getCard(row, col);
-                System.out.println("Clicked: row=" + row + ", col=" + col + ", value=" + card.getValue());
-                card.flip();
+                handleCardClick(row, col);
             }
 
             input.resetClick();
             processingClick = false;
+        }
+    }
+
+    private void handleCardClick(int row, int col) {
+        boolean selected = model.selectCard(row, col);
+        if (!selected) return;
+
+        if (model.areBothSelected()) {
+            model.checkMatch();
         }
     }
 }

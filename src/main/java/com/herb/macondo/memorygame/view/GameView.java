@@ -5,6 +5,8 @@ import com.herb.memorygame.model.GameModel;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
+import javafx.scene.text.Font;
+import javafx.scene.text.FontWeight;
 
 public class GameView {
     private Canvas canvas;
@@ -40,7 +42,7 @@ public class GameView {
                 gc.strokeRect(x, y, cellSize, cellSize);
 
                 gc.setFill(Color.BLACK);
-                gc.setFont(javafx.scene.text.Font.font(30));
+                gc.setFont(Font.font("Segoe UI Emoji", FontWeight.BOLD, 30));
                 if (card.isFaceUp() && !card.isMatched()) {
                     gc.fillText(card.getValue(), x + cellSize/2 - 15, y + cellSize/2 + 10);
                 } else if (!card.isMatched()) {
@@ -49,6 +51,11 @@ public class GameView {
                 }
             }
         }
+
+        gc.setFill(Color.WHITE);
+        gc.setFont(Font.font("Arial", FontWeight.BOLD, 18));
+        gc.fillText("Moves: " + model.getMoves(), 20, 30);
+        gc.fillText("Time: " + String.format("%.1f", model.getTimer()) + "s", 20, 55);
     }
 
     public double getCanvasWidth() { return canvas.getWidth(); }
