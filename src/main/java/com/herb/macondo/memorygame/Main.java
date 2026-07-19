@@ -18,10 +18,12 @@ public class Main extends Application {
         model.setCellSize(cellSize);
 
         GameView view = new GameView(canvas);
-        GameController controller = new GameController(model, view, null);
 
         StackPane root = new StackPane(canvas);
         Scene scene = new Scene(root, 600, 600);
+
+        GameController controller = new GameController(model, view, scene);
+
         primaryStage.setTitle("Memory Card Game");
         primaryStage.setScene(scene);
         primaryStage.show();
