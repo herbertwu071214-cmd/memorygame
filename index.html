@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Memory Game</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: Arial, sans-serif;
+            color: white;
+            background: #141428;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 24px;
+        }
+
+        .game {
+            width: min(680px, 100%);
+        }
+
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
+        }
+
+        h1 {
+            font-size: 28px;
+            margin: 0;
+        }
+
+        .stats {
+            display: flex;
+            gap: 16px;
+            font-weight: 700;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
+        }
+
+        button {
+            border: 1px solid rgba(150, 150, 255, 0.7);
+            border-radius: 8px;
+            background: rgba(60, 60, 120, 0.55);
+            color: white;
+            padding: 9px 14px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: rgba(90, 90, 170, 0.8);
+        }
+
+        .board {
+            display: grid;
+            gap: 10px;
+            background: #1e1e3c;
+            padding: 12px;
+            border-radius: 8px;
+        }
+
+        .card {
+            aspect-ratio: 1;
+            min-width: 0;
+            border: 2px solid #4545a5;
+            border-radius: 8px;
+            background: #191941;
+            color: white;
+            font-size: clamp(24px, 8vw, 48px);
+            display: grid;
+            place-items: center;
+            box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.25);
+            transition: transform 0.18s ease, background 0.18s ease;
+        }
+
+        .card.flipped {
+            background: white;
+            color: black;
+            border-color: #7777ff;
+            transform: rotateY(180deg);
+        }
+
+        .card.matched {
+            background: #284b32;
+            color: rgba(255, 255, 255, 0.75);
+            border-color: #50c864;
+        }
+
+        .message {
+            min-height: 28px;
+            margin-top: 14px;
+            font-size: 18px;
+            font-weight: 700;
+            color: #ffd966;
+        }
+
+        @media (max-width: 520px) {
+            body {
+                padding: 14px;
+                align-items: flex-start;
+            }
+
+            h1 {
+                font-size: 24px;
+            }
+
+            .stats {
+                width: 100%;
+                justify-content: space-between;
+            }
+        }
+    </style>
+</head>
+<body>
+    <main class="game">
+        <div class="topbar">
+            <h1>Memory Game</h1>
+            <div class="stats">
+                <span>Moves: <span id="moves">0</span></span>
+                <span>Time: <span id="time">0.0</span>s</span>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button type="button" data-difficulty="easy">Easy 4x4</button>
+            <button type="button" data-difficulty="medium">Medium 4x6</button>
+            <button type="button" data-difficulty="hard">Hard 6x6</button>
+            <button type="button" id="restart">New Game</button>
+        </div>
+
+        <section id="board" class="board" aria-label="Memory card board"></section>
+        <div id="message" class="message"></div>
+    </main>
+
+    <script>
+        const board = document.getElementById("board");
+        const movesText = document.getElementById("moves");
+        const timeText = document.getElementById("time");
+        const message = document.getElementById("message");
+        const restartButton = document.getElementById("restart");
+        const difficultyButtons = document.querySelectorAll("[data-difficulty]");
+
+        const symbols = [
+            "🍎", "🍌", "🍒", "🍇", "🍉", "🍊", "🍋", "🍓",
+            "🍍", "🥥", "🥝", "🥑", "🍑", "🥭", "🍏", "🍐",
+            "🫐", "🥕"
+        ];
+
+        const difficulties = {
+            easy: { rows: 4, cols: 4 },
+            medium: { rows: 4, cols: 6 },
+            hard: { rows: 6, cols: 6 }
+        };
+
+        let difficulty = "easy";
+        let cards = [];
+        let firstCard = null;
+        let secondCard = null;
+        let moves = 0;
+        let matched = 0;
+        let locked = false;
+        let timer = 0;
+        let timerId = null;
+        let started = false;
+
+        function shuffle(items) {
+            const copy = [...items];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function startTimer() {
+            if (started) {
+                return;
+            }
+            started = true;
+            timerId = setInterval(() => {
+                timer += 0.1;
+                timeText.textContent = timer.toFixed(1);
+            }, 100);
+        }
+
+        function stopTimer() {
+            clearInterval(timerId);
+            timerId = null;
+        }
+
+        function resetGame() {
+            stopTimer();
+            const size = difficulties[difficulty];
+            const pairCount = (size.rows * size.cols) / 2;
+            const deck = shuffle([...symbols.slice(0, pairCount), ...symbols.slice(0, pairCount)]);
+
+            cards = [];
+            firstCard = null;
+            secondCard = null;
+            moves = 0;
+            matched = 0;
+            locked = false;
+            timer = 0;
+            started = false;
+
+            movesText.textContent = "0";
+            timeText.textContent = "0.0";
+            message.textContent = "";
+            board.innerHTML = "";
+            board.style.gridTemplateColumns = `repeat(${size.cols}, minmax(0, 1fr))`;
+
+            deck.forEach((symbol, index) => {
+                const card = document.createElement("button");
+                card.type = "button";
+                card.className = "card";
+                card.dataset.index = index;
+                card.dataset.symbol = symbol;
+                card.setAttribute("aria-label", "Hidden card");
+                card.addEventListener("click", () => flipCard(card));
+                board.appendChild(card);
+                cards.push(card);
+            });
+        }
+
+        function flipCard(card) {
+            if (locked || card.classList.contains("flipped") || card.classList.contains("matched")) {
+                return;
+            }
+
+            startTimer();
+            card.classList.add("flipped");
+            card.textContent = card.dataset.symbol;
+            card.setAttribute("aria-label", `Card showing ${card.dataset.symbol}`);
+
+            if (!firstCard) {
+                firstCard = card;
+                return;
+            }
+
+            secondCard = card;
+            moves++;
+            movesText.textContent = moves;
+            checkMatch();
+        }
+
+        function checkMatch() {
+            if (firstCard.dataset.symbol === secondCard.dataset.symbol) {
+                firstCard.classList.add("matched");
+                secondCard.classList.add("matched");
+                matched += 2;
+                firstCard = null;
+                secondCard = null;
+
+                if (matched === cards.length) {
+                    stopTimer();
+                    message.textContent = `You win in ${moves} moves and ${timer.toFixed(1)} seconds.`;
+                }
+                return;
+            }
+
+            locked = true;
+            setTimeout(() => {
+                firstCard.classList.remove("flipped");
+                secondCard.classList.remove("flipped");
+                firstCard.textContent = "";
+                secondCard.textContent = "";
+                firstCard.setAttribute("aria-label", "Hidden card");
+                secondCard.setAttribute("aria-label", "Hidden card");
+                firstCard = null;
+                secondCard = null;
+                locked = false;
+            }, 800);
+        }
+
+        difficultyButtons.forEach((button) => {
+            button.addEventListener("click", () => {
+                difficulty = button.dataset.difficulty;
+                resetGame();
+            });
+        });
+
+        restartButton.addEventListener("click", resetGame);
+        resetGame();
+    </script>
+</body>
+</html>
