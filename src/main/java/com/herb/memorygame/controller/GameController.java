@@ -18,6 +18,10 @@ public class GameController {
         this.model = model;
         this.view = view;
         this.input = new InputHandler();
+        if (scene != null) attachInputHandlers(scene);
+    }
+
+    public void setScene(Scene scene) {
         attachInputHandlers(scene);
     }
 
@@ -45,17 +49,24 @@ public class GameController {
 
     private void update(double deltaTime) {
         model.updateTimer(deltaTime);
-
         model.updateFlipDelay(deltaTime);
+        model.updateFlipProgress(deltaTime);
 
         if (input.isMouseClicked() && input.getClickedButton() == MouseButton.PRIMARY && !processingClick) {
             processingClick = true;
             double mouseX = input.getLastMouseX();
             double mouseY = input.getLastMouseY();
 
+            if (view.isRestartButtonClicked(mouseX, mouseY)) {
+                model.resetGame();
+                input.resetClick();
+                processingClick = false;
+                return;
+            }
+
             double cellSize = model.getCellSize();
             double offsetX = (view.getCanvasWidth() - model.getCols() * cellSize) / 2;
-            double offsetY = (view.getCanvasHeight() - model.getRows() * cellSize) / 2;
+            double offsetY = (view.getCanvasHeight() - model.getRows() * cellSize) / 2 + 20;
 
             int col = (int) ((mouseX - offsetX) / cellSize);
             int row = (int) ((mouseY - offsetY) / cellSize);
@@ -72,7 +83,6 @@ public class GameController {
     private void handleCardClick(int row, int col) {
         boolean selected = model.selectCard(row, col);
         if (!selected) return;
-
         if (model.areBothSelected()) {
             model.checkMatch();
         }
